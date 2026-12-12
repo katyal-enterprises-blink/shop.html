@@ -1,346 +1,185 @@
+function addToCart(id, quantity = 1) {
+  const product = allProducts.find(p => Number(p.id) === Number(id));
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KATYAL ENTERPRISES - Online Store</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-<style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f5f6fa;color:#222}
-header{background:#172554;color:white;padding:22px 16px;text-align:center}
-header h1{margin:0;font-size:25px}
-header p{margin:7px 0 0;color:#dbeafe}
-main{max-width:1100px;margin:20px auto;padding:0 14px}
-.controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
-input,select,textarea,button{font:inherit;padding:11px;border:1px solid #ccc;border-radius:7px}
-.controls input{flex:1;min-width:180px}
-.controls select{min-width:150px;background:white}
-.layout{display:grid;grid-template-columns:1fr 340px;gap:18px;align-items:start}
-.products{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
-.card,.panel{background:white;border-radius:10px;padding:14px;box-shadow:0 2px 9px #0000000c}
-.card img{width:100%;height:155px;object-fit:contain;background:#f8fafc;border-radius:7px;cursor:zoom-in}
-.card h3{font-size:16px;margin:10px 0 6px}
-.price{font-weight:bold;color:#166534;font-size:18px}
-.mrp{color:#777;text-decoration:line-through;font-size:13px;margin-left:6px}
-button{cursor:pointer;background:#172554;color:white;border:0}
-button:disabled{opacity:.5;cursor:not-allowed}
-.add{width:100%;margin-top:10px}
-.panel{position:sticky;top:10px}
-.panel h2{margin-top:0}
-.cart-item{border-bottom:1px solid #eee;padding:10px 0}
-.cart-item strong{display:block;margin-bottom:6px}
-.qty{display:flex;align-items:center;gap:6px;margin-top:8px}
-.qty button{padding:6px 11px}
-.qty input{width:65px;padding:6px;text-align:center}
-.field{width:100%;margin:6px 0 12px;background:white}
-textarea.field{min-height:75px;resize:vertical}
-.total{font-size:19px;font-weight:bold;margin:15px 0}
-.checkout{width:100%;padding:13px}
-.message{padding:12px;border-radius:7px;margin:10px 0;display:none;overflow-wrap:anywhere}
-.error{background:#fee2e2;color:#991b1b}
-.success{background:#dcfce7;color:#166534}
-.section{background:white;border-radius:10px;padding:16px;margin-bottom:18px;box-shadow:0 2px 9px #0000000c}
-.section h2{margin-top:0}
-.track-result{display:none;margin-top:15px;padding:14px;background:#eff6ff;border-radius:8px}
-.status{font-weight:bold;font-size:19px;color:#166534;margin:10px 0}
-.contact{display:flex;gap:10px;margin-top:12px}
-.contact a{flex:1;text-align:center;text-decoration:none;color:white;background:#166534;padding:12px;border-radius:7px;font-weight:bold}
-.contact a.call{background:#172554}
-#invoice{display:none;background:white;padding:22px;margin-top:20px}
-.invoice-table{width:100%;border-collapse:collapse;margin:15px 0}
-.invoice-table th,.invoice-table td{border:1px solid #ddd;padding:9px;text-align:left}
-#imageModal{display:none;position:fixed;inset:0;background:#000e;z-index:9999;align-items:center;justify-content:center;padding:15px}
-#imageModal img{max-width:95%;max-height:80vh;object-fit:contain;transition:transform .2s}
-.modal-controls{position:absolute;top:15px;right:15px;display:flex;gap:8px}
-.modal-controls button{font-size:20px;padding:8px 14px}
-#imageModal .close{background:#dc2626}
-
-/* Product quantity controls */
-.product-qty{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px}
-.product-qty button{width:34px;height:34px;padding:0;font-size:20px;border-radius:7px}
-.product-qty input{width:62px;height:34px;padding:4px;text-align:center}
-.add{margin-top:9px}
-
-/* Mobile cart bar */
-.mobile-cart-bar{display:none}
-
-/* Popup design */
-.custom-modal{
- display:none;
- position:fixed;
- inset:0;
- z-index:10000;
- background:#0009;
- align-items:center;
- justify-content:center;
- padding:18px;
-}
-.modal-card{
- background:white;
- width:100%;
- max-width:390px;
- border-radius:13px;
- padding:23px 19px;
- text-align:center;
- box-shadow:0 8px 35px #0003;
-}
-.modal-card h2{color:#172554;margin:0 0 12px;font-size:22px}
-.modal-card p{line-height:1.55;color:#444;font-size:15px}
-.modal-card button{width:100%;padding:12px;margin-top:10px}
-.modal-order-number{
- background:#eff6ff;
- border:1px dashed #172554;
- border-radius:8px;
- padding:13px;
- font-size:20px;
- font-weight:bold;
- color:#172554;
- overflow-wrap:anywhere;
- margin:14px 0;
-}
-.modal-secondary{background:#64748b}
-
-@media(max-width:750px){
- body{padding-bottom:68px}
- .layout{grid-template-columns:1fr}
- .panel{position:static}
- .products{grid-template-columns:repeat(2,minmax(0,1fr))}
- .mobile-cart-bar{
-  display:flex;
-  position:fixed;
-  bottom:0;
-  left:0;
-  right:0;
-  z-index:1000;
-  background:white;
-  padding:9px 12px;
-  box-shadow:0 -2px 12px #0002;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
- }
- .mobile-cart-bar button{
-  padding:10px 17px;
-  font-size:14px;
-  border-radius:7px;
-  white-space:nowrap;
- }
- .mobile-cart-bar strong{font-size:16px}
-}
-@media(max-width:380px){
- .products{grid-template-columns:1fr}
-}
-@media print{
- body{background:white;padding-bottom:0}
- header,main,.no-print,.mobile-cart-bar,.custom-modal{display:none!important}
- #invoice{display:block!important;margin:0;padding:10px}
-}
-</style>
-</head>
-
-<body>
-
-<header>
-<h1>KATYAL ENTERPRISES</h1>
-<p>Shop Online - Quality Products at Best Prices</p>
-</header>
-
-<main>
-
-<!-- CONTACT -->
-<section class="section">
-<h2>Contact Us</h2>
-<p>Need help with your order? Contact us.</p>
-<div class="contact">
-<a href="https://wa.me/919653308181" target="_blank">WhatsApp</a>
-<a class="call" href="tel:+919653308181">Call Now</a>
-</div>
-</section>
-
-<!-- ORDER TRACKING -->
-<section class="section">
-<h2>Track Your Order</h2>
-<p>Enter your Order Number and WhatsApp Number.</p>
-
-<label>Order Number *</label>
-<input class="field" id="trackOrderNumber" placeholder="Example: KE-123456">
-
-<label>WhatsApp Mobile Number *</label>
-<input class="field" id="trackPhone" type="tel" placeholder="Enter mobile number">
-
-<button id="trackButton" onclick="trackOrder()">Track Order</button>
-
-<div id="trackMessage" class="message"></div>
-<div id="trackResult" class="track-result"></div>
-</section>
-
-<div class="controls">
-<input id="search" placeholder="Search product name or barcode...">
-<select id="category">
-<option value="">All Categories</option>
-</select>
-</div>
-
-<div class="layout">
-<section>
-<div id="products" class="products">Loading products...</div>
-</section>
-
-<aside class="panel">
-<h2>Your Cart</h2>
-<div id="cartItems">Your cart is empty.</div>
-<div class="total">Total: ₹<span id="cartTotal">0.00</span></div>
-
-<h2 id="checkoutHeading">Checkout</h2>
-
-<label>Full Name *</label>
-<input class="field" id="customerName" placeholder="Enter your name" required>
-
-<label>Mobile / WhatsApp Number *</label>
-<input class="field" id="customerPhone" type="tel" placeholder="Enter mobile number" required>
-
-<label>Delivery Address *</label>
-<textarea class="field" id="customerAddress" placeholder="Enter complete delivery address" required></textarea>
-
-<div id="message" class="message"></div>
-<button class="checkout" id="placeOrder" onclick="placeOrder()">Place Order</button>
-</aside>
-</div>
-
-<section id="invoice">
-<div id="invoiceContent"></div>
-<button class="no-print" onclick="window.print()">Print / Save Invoice</button>
-</section>
-
-</main>
-
-<!-- MOBILE CART BAR -->
-<div class="mobile-cart-bar">
- <div>
-  <strong id="mobileCartTotal">₹0.00</strong>
-  <div id="mobileCartCount" style="font-size:12px;color:#666">0 Items</div>
- </div>
- <button onclick="goToCheckout()">Checkout →</button>
-</div>
-
-<!-- IMAGE FULL SCREEN -->
-<div id="imageModal" onclick="closeImage()">
-<div class="modal-controls" onclick="event.stopPropagation()">
-<button onclick="zoomImage(0.25)">+</button>
-<button onclick="zoomImage(-0.25)">−</button>
-<button class="close" onclick="closeImage()">✕</button>
-</div>
-<img id="fullImage" src="" alt="Product Image" onclick="event.stopPropagation()">
-</div>
-
-<!-- WELCOME POPUP -->
-<div class="custom-modal" id="welcomeModal">
- <div class="modal-card">
-  <h2>Welcome to KATYAL ENTERPRISES!</h2>
-  <p>Thank you for visiting our store.</p>
-  <p><strong>Important:</strong> After placing your order, please save your Order Number.</p>
-  <p>You will need your Order Number and Mobile Number to check your order status.</p>
-  <button onclick="closeWelcome()">Continue Shopping</button>
- </div>
-</div>
-
-<!-- ORDER SUCCESS POPUP -->
-<div class="custom-modal" id="orderSuccessModal">
- <div class="modal-card">
-  <h2>Order Placed Successfully!</h2>
-  <p>Your Order Number is:</p>
-  <div class="modal-order-number" id="successOrderNumber"></div>
-  <p><strong>Please save this Order Number.</strong></p>
-  <p>Use this Order Number and your Mobile Number to check your order status.</p>
-  <button onclick="viewMyInvoice()">View My Invoice</button>
- </div>
-</div>
-
-<script>
-const SUPABASE_URL = "https://kibmtzsycgcshyxwvazx.supabase.co";
-const SUPABASE_KEY = "sb_publishable_kTX7g1awChSj717NKvaqAA_6Tjn2kkc";
-
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-let allProducts = [];
-let cart = [];
-let imageZoom = 1;
-let productQuantities = {};
-let pendingInvoiceOrder = null;
-
-const productsBox = document.getElementById("products");
-const cartBox = document.getElementById("cartItems");
-const totalBox = document.getElementById("cartTotal");
-const messageBox = document.getElementById("message");
-
-function safe(value){
-  return String(value ?? "").replace(/[&<>"']/g, c => ({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  }[c]));
-}
-
-function safeImageUrl(value){
-  try{
-    const url = new URL(value);
-    return ["https:","http:"].includes(url.protocol) ? url.href : "";
-  }catch{
-    return "";
-  }
-}
-
-/* Welcome popup */
-function closeWelcome(){
-  document.getElementById("welcomeModal").style.display = "none";
-}
-
-/* Show welcome popup once per browser tab */
-if(!sessionStorage.getItem("katyalWelcomeShown")){
-  document.getElementById("welcomeModal").style.display = "flex";
-  sessionStorage.setItem("katyalWelcomeShown","yes");
-}
-
-/* Mobile checkout shortcut */
-function goToCheckout(){
-  document.getElementById("checkoutHeading").scrollIntoView({
-    behavior:"smooth",
-    block:"center"
-  });
-}
-
-async function loadProducts(){
-  productsBox.textContent = "Loading products...";
-
-  const {data,error} = await db
-    .from("products")
-    .select("id,product_name,barcode,category,mrp,selling_price,image_url,description,is_active")
-    .eq("is_active",true)
-    .order("product_name");
-
-  if(error){
-    productsBox.textContent = "Unable to load products. Please refresh.";
-    console.error(error);
+  if (!product) {
+    showMessage("Product not found.");
     return;
   }
 
-  allProducts = data || [];
-  loadCategories();
-  renderProducts();
+  quantity = Math.max(1, Math.floor(Number(quantity) || 1));
+
+  const existing = cart.find(item => Number(item.id) === Number(id));
+
+  if (existing) {
+    existing.quantity += quantity;
+  } else {
+    cart.push({
+      id: product.id,
+      product_name: product.product_name,
+      selling_price: Number(product.selling_price || 0),
+      quantity: quantity
+    });
+  }
+
+  renderCart();
+  showMessage("Product added to cart.", false);
 }
 
-function loadCategories(){
-  const categories = [...new Set(
-    allProducts.map(p => p.category).filter(Boolean)
-  )].sort();
+function openImage(img) {
+  imageZoom = 1;
 
-  document.getElementById("category").innerHTML =
-    '<option value="">All Categories</option>' +
-    categories.map(c => `<option value="${safe(c)}">${safe(c)}</option>`).join("");
+  const fullImage = document.getElementById("fullImage");
+  fullImage.src = img.src;
+  fullImage.style.transform = "scale(1)";
+
+  document.getElementById("imageModal").style.display = "flex";
 }
 
-function renderProducts(){
+function zoomImage(amount) {
+  imageZoom = Math.max(0.5, Math.min(3, imageZoom + amount));
+
+  document.getElementById("fullImage").style.transform =
+    `scale(${imageZoom})`;
+}
+
+function closeImage() {
+  document.getElementById("imageModal").style.display = "none";
+  document.getElementById("fullImage").src = "";
+}
+
+async function placeOrder() {
+  const name = document.getElementById("customerName").value.trim();
+  const phone = document.getElementById("customerPhone").value.trim();
+  const address = document.getElementById("customerAddress").value.trim();
+
+  const button = document.getElementById("placeOrderBtn");
+
+  if (!name || !phone || !address) {
+    showMessage("Please fill all customer details.");
+    return;
+  }
+
+  if (!/^[0-9]{10}$/.test(phone)) {
+    showMessage("Please enter a valid 10 digit mobile number.");
+    return;
+  }
+
+  if (!cart.length) {
+    showMessage("Your cart is empty.");
+    return;
+  }
+
+  const items = cart.map(item => ({
+    product_id: item.id,
+    quantity: item.quantity
+  }));
+
+  const invoiceItems = cart.map(item => ({
+    name: item.product_name,
+    quantity: item.quantity,
+    price: Number(item.selling_price),
+    total: Number(item.selling_price) * item.quantity
+  }));
+
+  button.disabled = true;
+  button.textContent = "Please wait...";
+
+  try {
+    const { data, error } = await db.rpc("place_customer_order", {
+      p_customer_name: name,
+      p_whatsapp_number: phone,
+      p_delivery_address: address,
+      p_items: items
+    });
+
+    if (error) throw error;
+
+    if (!data || !data.success) {
+      throw new Error(data?.message || "Order could not be completed.");
+    }
+
+    document.getElementById("trackOrderNumber").value =
+      data.order_number;
+
+    document.getElementById("trackPhone").value = phone;
+
+    cart = [];
+    renderCart();
+
+    showInvoice(data, name, phone, address, invoiceItems);
+
+    document.getElementById("successOrderNumber").textContent =
+      data.order_number;
+
+    document.getElementById("orderSuccessModal").style.display = "flex";
+
+    showMessage("Your order has been placed successfully!", false);
+
+    loadProducts();
+
+  } catch (error) {
+    console.error(error);
+    showMessage(error.message || "Order failed. Please try again.");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Place Order";
+  }
+}
+
+function viewMyInvoice() {
+  document.getElementById("orderSuccessModal").style.display = "none";
+
+  document.getElementById("invoice").scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+}
+
+function showInvoice(order, name, phone, address, items) {
+  const date = new Date().toLocaleString("en-IN");
+
+  const rows = items.map(item => `
+    <tr>
+      <td>${safe(item.name)}</td>
+      <td>${item.quantity}</td>
+      <td>₹${item.price.toFixed(2)}</td>
+      <td>₹${item.total.toFixed(2)}</td>
+    </tr>
+  `).join("");
+
+  document.getElementById("invoiceContent").innerHTML = `
+    <h1>KATYAL ENTERPRISES</h1>
+    <h2>ORDER INVOICE</h2>
+
+    <p><strong>Order Number:</strong> ${safe(order.order_number)}</p>
+    <p><strong>Date:</strong> ${safe(date)}</p>
+
+    <hr>
+
+    <h3>Customer Details</h3>
+    <p><strong>Name:</strong> ${safe(name)}</p>
+    <p><strong>Mobile:</strong> ${safe(phone)}</p>
+    <p><strong>Address:</strong> ${safe(address)}</p>
+
+    <table class="invoice-table">
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>Qty</th>
+          <th>Price</th>
+          <th>Total</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+
+    <h2>Grand Total: ₹${Number(order.total_amount).toFixed(2)}</h2>
+    <p><strong>Initial Status:</strong> Pending</p>
+    <p>Thank you for shopping with us!</p>
+  `;
+
+  document.getElementById("invoice").style.display = "block";
+}function renderProducts(){
   const search = document.getElementById("search").value.toLowerCase().trim();
   const category = document.getElementById("category").value;
 
@@ -364,26 +203,41 @@ function renderProducts(){
     return `
       <div class="card">
         ${image ? `
-          <img src="${safe(image)}" alt="${safe(p.product_name)}"
+          <img src="${safe(image)}"
+            alt="${safe(p.product_name)}"
             onclick="openImage(this)">
         ` : ""}
+
         <h3>${safe(p.product_name)}</h3>
         <div>${safe(p.category || "")}</div>
+
         <p>
-          <span class="price">₹${Number(p.selling_price || 0).toFixed(2)}</span>
-          ${p.mrp ? `<span class="mrp">₹${Number(p.mrp).toFixed(2)}</span>` : ""}
+          <span class="price">
+            ₹${Number(p.selling_price || 0).toFixed(2)}
+          </span>
+          ${p.mrp ? `
+            <span class="mrp">
+              ₹${Number(p.mrp).toFixed(2)}
+            </span>
+          ` : ""}
         </p>
 
         <div class="product-qty">
           <button onclick="changeProductQty(${Number(p.id)},-1)">−</button>
-          <input type="number" min="1" max="9999" step="1"
+
+          <input type="number"
+            min="1"
+            max="9999"
+            step="1"
             inputmode="numeric"
             value="${qty}"
             onchange="setProductQty(${Number(p.id)},this.value)">
+
           <button onclick="changeProductQty(${Number(p.id)},1)">+</button>
         </div>
 
-        <button class="add" onclick="addSelectedToCart(${Number(p.id)})">
+        <button class="add"
+          onclick="addSelectedToCart(${Number(p.id)})">
           Add to Cart
         </button>
       </div>
@@ -392,9 +246,12 @@ function renderProducts(){
 }
 
 /* Product quantity controls */
+
 function changeProductQty(id,amount){
   let qty = Number(productQuantities[id] || 1);
+
   qty = Math.max(1,Math.min(9999,qty + amount));
+
   productQuantities[id] = qty;
   renderProducts();
 }
@@ -425,16 +282,22 @@ function addSelectedToCart(id){
   addToCart(id,qty);
 }
 
+/* Product image zoom */
+
 function openImage(img){
   imageZoom = 1;
+
   const fullImage = document.getElementById("fullImage");
+
   fullImage.src = img.src;
   fullImage.style.transform = "scale(1)";
+
   document.getElementById("imageModal").style.display = "flex";
 }
 
 function zoomImage(amount){
   imageZoom = Math.max(0.5,Math.min(3,imageZoom + amount));
+
   document.getElementById("fullImage").style.transform =
     `scale(${imageZoom})`;
 }
@@ -444,23 +307,38 @@ function closeImage(){
   document.getElementById("fullImage").src = "";
 }
 
+/* Add product to cart */
+
 function addToCart(id,quantity=1){
   const product = allProducts.find(p => Number(p.id) === Number(id));
-  if(!product) return;
 
-  const existing = cart.find(x => Number(x.id) === Number(id));
+  if(!product){
+    showMessage("Product not found.");
+    return;
+  }
+
+  quantity = Math.max(1,Math.min(9999,Math.floor(Number(quantity) || 1)));
+
+  const existing = cart.find(item => Number(item.id) === Number(id));
 
   if(existing){
     existing.quantity = Math.min(9999,existing.quantity + quantity);
   }else{
-    cart.push({...product,quantity:quantity});
+    cart.push({
+      ...product,
+      quantity:quantity
+    });
   }
 
   renderCart();
+  showMessage("Product added to cart.",false);
 }
+
+/* Cart quantity controls */
 
 function changeQty(id,amount){
   const item = cart.find(x => Number(x.id) === Number(id));
+
   if(!item) return;
 
   item.quantity += amount;
@@ -474,6 +352,7 @@ function changeQty(id,amount){
 
 function setQty(id,value){
   const item = cart.find(x => Number(x.id) === Number(id));
+
   if(!item) return;
 
   const text = String(value).trim();
@@ -494,61 +373,94 @@ function setQty(id,value){
   renderCart();
 }
 
+/* Render cart and mobile cart bar */
+
 function renderCart(){
   if(!cart.length){
     cartBox.textContent = "Your cart is empty.";
     totalBox.textContent = "0.00";
+  }else{
+    cartBox.innerHTML = cart.map(item => `
+      <div class="cart-item">
+        <strong>${safe(item.product_name)}</strong>
 
-    document.getElementById("mobileCartTotal").textContent = "₹0.00";
-    document.getElementById("mobileCartCount").textContent = "0 Items";
-    return;
+        ₹${Number(item.selling_price).toFixed(2)} each
+
+        <div class="qty">
+          <button onclick="changeQty(${Number(item.id)},-1)">−</button>
+
+          <input type="number"
+            min="1"
+            max="9999"
+            step="1"
+            inputmode="numeric"
+            value="${item.quantity}"
+            onchange="setQty(${Number(item.id)},this.value)">
+
+          <button onclick="changeQty(${Number(item.id)},1)">+</button>
+        </div>
+      </div>
+    `).join("");
+
+    const total = cart.reduce((sum,item) =>
+      sum + Number(item.selling_price) * item.quantity,0);
+
+    totalBox.textContent = total.toFixed(2);
   }
 
-  cartBox.innerHTML = cart.map(item => `
-    <div class="cart-item">
-      <strong>${safe(item.product_name)}</strong>
-      ₹${Number(item.selling_price).toFixed(2)} each
-      <div class="qty">
-        <button onclick="changeQty(${Number(item.id)},-1)">−</button>
-        <input type="number" min="1" max="9999" step="1"
-          inputmode="numeric"
-          value="${item.quantity}"
-          onchange="setQty(${Number(item.id)},this.value)">
-        <button onclick="changeQty(${Number(item.id)},1)">+</button>
-      </div>
-    </div>
-  `).join("");
+  const count = cart.reduce((sum,item) =>
+    sum + item.quantity,0);
 
-  const total = cart.reduce((sum,item) =>
+  const amount = cart.reduce((sum,item) =>
     sum + Number(item.selling_price) * item.quantity,0);
 
-  const count = cart.reduce((sum,item) => sum + item.quantity,0);
-
-  totalBox.textContent = total.toFixed(2);
+  document.getElementById("mobileCartCount").textContent =
+    `Cart: ${count} items`;
 
   document.getElementById("mobileCartTotal").textContent =
-    "₹" + total.toFixed(2);
-
-  document.getElementById("mobileCartCount").textContent =
-    count + (count === 1 ? " Item" : " Items");
+    `Total: ₹${amount.toFixed(2)}`;
 }
+
+/* Checkout shortcut */
+
+function goToCheckout(){
+  document.getElementById("checkoutPanel").scrollIntoView({
+    behavior:"smooth",
+    block:"start"
+  });
+}
+
+/* Messages */
 
 function showMessage(text,isError=true){
   messageBox.textContent = text;
-  messageBox.className = "message " + (isError ? "error" : "success");
+
+  messageBox.className =
+    "message " + (isError ? "error" : "success");
+
   messageBox.style.display = "block";
 }
 
 function showTrackMessage(text,isError=true){
   const box = document.getElementById("trackMessage");
+
   box.textContent = text;
-  box.className = "message " + (isError ? "error" : "success");
+
+  box.className =
+    "message " + (isError ? "error" : "success");
+
   box.style.display = "block";
 }
 
+/* Track customer order */
+
 async function trackOrder(){
-  const orderNumber = document.getElementById("trackOrderNumber").value.trim();
-  const phone = document.getElementById("trackPhone").value.trim();
+  const orderNumber =
+    document.getElementById("trackOrderNumber").value.trim();
+
+  const phone =
+    document.getElementById("trackPhone").value.trim();
+
   const button = document.getElementById("trackButton");
   const resultBox = document.getElementById("trackResult");
 
@@ -560,6 +472,7 @@ async function trackOrder(){
   }
 
   const digits = phone.replace(/\D/g,"");
+
   if(digits.length < 10 || digits.length > 15){
     showTrackMessage("Please enter a valid mobile number.");
     return;
@@ -590,20 +503,38 @@ async function trackOrder(){
     };
 
     const status = String(data.status || "").toLowerCase();
+
     const label = statusLabels[status] || safe(data.status);
 
     resultBox.innerHTML = `
       <h3>Order Details</h3>
+
       <p><b>Order Number:</b> ${safe(data.order_number)}</p>
+
       <p><b>Order Status:</b></p>
       <div class="status">${label}</div>
-      <p><b>Total Amount:</b> ₹${Number(data.total_amount || 0).toFixed(2)}</p>
-      <p><b>Order Date:</b> ${data.created_at ? safe(new Date(data.created_at).toLocaleString("en-IN")) : "Not available"}</p>
-      <p><b>Last Updated:</b> ${data.updated_at ? safe(new Date(data.updated_at).toLocaleString("en-IN")) : "Not available"}</p>
+
+      <p><b>Total Amount:</b>
+        ₹${Number(data.total_amount || 0).toFixed(2)}
+      </p>
+
+      <p><b>Order Date:</b>
+        ${data.created_at
+          ? safe(new Date(data.created_at).toLocaleString("en-IN"))
+          : "Not available"}
+      </p>
+
+      <p><b>Last Updated:</b>
+        ${data.updated_at
+          ? safe(new Date(data.updated_at).toLocaleString("en-IN"))
+          : "Not available"}
+      </p>
+
       <button onclick="trackOrder()">Refresh Status</button>
     `;
 
     resultBox.style.display = "block";
+
     showTrackMessage("Order found successfully!",false);
 
   }catch(error){
@@ -613,7 +544,7 @@ async function trackOrder(){
     button.disabled = false;
     button.textContent = "Track Order";
   }
-}
+}/* Place customer order */
 
 async function placeOrder(){
   if(!cart.length){
@@ -631,12 +562,14 @@ async function placeOrder(){
   }
 
   const digits = phone.replace(/\D/g,"");
+
   if(digits.length < 10 || digits.length > 15){
     showMessage("Please enter a valid mobile number.");
     return;
   }
 
   const button = document.getElementById("placeOrder");
+
   button.disabled = true;
   button.textContent = "Placing Order...";
 
@@ -652,100 +585,158 @@ async function placeOrder(){
     total:Number(item.selling_price) * item.quantity
   }));
 
-  try{ const {data, error} await db.rpc("place_customer_order", { p_customer_name: name, p_whatsapp_number: phone, p_delivery_address: address, p_items:items });
+  try{
+    const {data,error} = await db.rpc("place_customer_order",{
+      p_customer_name:name,
+      p_whatsapp_number:phone,
+      p_delivery_address:address,
+      p_items:items
+    });
 
-if(error) throw error; if(!data || !data.success) {
+    if(error) throw error;
 
-throw new Error(data?.message || "Order could not be completed."); }
+    if(!data || !data.success){
+      throw new Error(data?.message || "Order could not be completed.");
+    }
 
-showInvoice(data, name, phone, address, invoiceItems );
+    showInvoice(data,name,phone,address,invoiceItems);
 
-// Fill tracking fields automatically
+    document.getElementById("trackOrderNumber").value =
+      data.order_number;
 
-document.getElementById("trackOrderNumber").valu e data.order_number; document.getElementById("trackPhone").value phone;
+    document.getElementById("trackPhone").value = phone;
 
-cart = []; renderCart();
+    document.getElementById("successOrderNumber").textContent =
+      data.order_number;
 
-// Show order success popup
+    cart = [];
+    renderCart();
 
-document.getElementById("successOrder Number").te xtContent = data.order_number;
+    document.getElementById("orderSuccessModal").style.display = "flex";
 
-document.getElementById("order SuccessModal").sty le.display= "flex";
+    showMessage("Your order has been placed successfully!",false);
 
-showMessage("Your order has been placed successfully!", false);
+    loadProducts();
 
-loadProducts();
-
-}catch(error) { console.error(error); showMessage(error.message || "Order failed. Please try again."); }finally{ button.disabled false; button.textContent = "Place Order";
-
+  }catch(error){
+    console.error(error);
+    showMessage(error.message || "Order failed. Please try again.");
+  }finally{
+    button.disabled = false;
+    button.textContent = "Place Order";
+  }
 }
 
-/* Continue from success popup to invoice */function viewMyInvoice(){
+/* Show invoice */
 
-document.getElementById("order SuccessModal").sty le.display "none";
+function showInvoice(order,name,phone,address,items){
+  const date = new Date().toLocaleString("en-IN");
 
-document.getElementById("invoice").scrollIntoVie w({
+  const rows = items.map(item => `
+    <tr>
+      <td>${safe(item.name)}</td>
+      <td>${item.quantity}</td>
+      <td>₹${item.price.toFixed(2)}</td>
+      <td>₹${item.total.toFixed(2)}</td>
+    </tr>
+  `).join("");
 
-behavior:"smooth", block: "start" });
+  document.getElementById("invoiceContent").innerHTML = `
+    <h1>KATYAL ENTERPRISES</h1>
+    <h2>ORDER INVOICE</h2>
 
+    <p><strong>Order Number:</strong> ${safe(order.order_number)}</p>
+    <p><strong>Date:</strong> ${safe(date)}</p>
+
+    <hr>
+
+    <h3>Customer Details</h3>
+
+    <p><strong>Name:</strong> ${safe(name)}</p>
+    <p><strong>Mobile:</strong> ${safe(phone)}</p>
+    <p><strong>Address:</strong> ${safe(address)}</p>
+
+    <table class="invoice-table">
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>Qty</th>
+          <th>Price</th>
+          <th>Total</th>
+        </tr>
+      </thead>
+
+      <tbody>${rows}</tbody>
+    </table>
+
+    <h2>Grand Total: ₹${Number(order.total_amount).toFixed(2)}</h2>
+
+    <p><strong>Initial Status:</strong> Pending</p>
+    <p>Thank you for shopping with us!</p>
+  `;
+
+  document.getElementById("invoice").style.display = "block";
 }
 
-function
+/* Success popup buttons */
 
-showInvoice(order, name, phone, address, items) { const date new Date().toLocaleString("en-IN");
+function viewMyInvoice(){
+  document.getElementById("orderSuccessModal").style.display = "none";
 
-const rows items.map(item
+  document.getElementById("invoice").scrollIntoView({
+    behavior:"smooth",
+    block:"start"
+  });
+}
 
-<tr> <td>${safe(item.name)}</td> <td>${item.quantity}</td> <td>${item.price.toFixed(2)}</td> <td>${item.total.toFixed(2)}</td>
+function closeSuccessPopup(){
+  document.getElementById("orderSuccessModal").style.display = "none";
+}
 
-</tr>
+/* Welcome popup */
 
-').join("");
+function closeWelcome(){
+  document.getElementById("welcomeModal").style.display = "none";
 
-document.getElementById("invoiceContent").innerH
+  try{
+    sessionStorage.setItem("katyalWelcomeShown","yes");
+  }catch(error){
+    console.log("Session storage unavailable.");
+  }
+}
 
-TML =
+function showWelcome(){
+  try{
+    if(sessionStorage.getItem("katyalWelcomeShown") === "yes"){
+      return;
+    }
 
-<h1>KATYAL ENTERPRISES</h1>
+    document.getElementById("welcomeModal").style.display = "flex";
 
-<h2>ORDER INVOICE</h2>
+  }catch(error){
+    document.getElementById("welcomeModal").style.display = "flex";
+  }
+}
 
-<p><strong>Order Number:</strong> $ {safe(order.order_number)}</p> <p><strong>Date:</strong> ${safe(date)}</p>
+/* Search and category filters */
 
-p>
+document.getElementById("search").addEventListener(
+  "input",
+  renderProducts
+);
 
-<hr>
+document.getElementById("category").addEventListener(
+  "change",
+  renderProducts
+);
 
-<h3>Customer Details</h3> <p><strong>Name:</strong> ${safe(name)}</p> <p><strong>Mobile:</strong> ${safe(phone)}</
-
-<p><strong>Address:</strong> $
-
-<table class="invoice-table"> {safe(address)}</p>
-
-<thead> <tr><th>Product</th><th>Qty</th><th>Price</th><th>Total</th></tr>
-
-<tbody>${rows}</tbody>
-
-</thead>
-
-</table>
-
-<h2>Grand Total: $
-
-{Number(order.total_amount).toFixed(2)}</h2> <p><strong>Initial Status:</strong>
-
-Pending</p> <p>Thank you for shopping with us!</p>
-
-document.getElementById("invoice").style.display "block"; }
-
-document.getElementById("search").addEventListen er("input", render Products); document.getElementById("category").addEventList ener("change", render Products);
-
-loadProducts();
+/* Start website */
 
 renderCart();
+loadProducts();
+showWelcome();
 
 </script>
 
 </body>
-
-</html>
+  </html>
