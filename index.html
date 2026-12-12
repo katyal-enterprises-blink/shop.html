@@ -337,6 +337,12 @@ function renderProducts(){
 
         <div>${safe(p.category || "")}</div>
 
+        ${p.description && String(p.description).trim() ? `
+          <p style="font-size:13px;color:#555;margin:7px 0;line-height:1.5;white-space:pre-wrap;">
+            ${safe(p.description)}
+          </p>
+        ` : ""}
+
         <p>
           <span class="price">
             ₹${Number(p.selling_price || 0).toFixed(2)}
