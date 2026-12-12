@@ -57,16 +57,86 @@ textarea.field{min-height:75px;resize:vertical}
 .modal-controls{position:absolute;top:15px;right:15px;display:flex;gap:8px}
 .modal-controls button{font-size:20px;padding:8px 14px}
 #imageModal .close{background:#dc2626}
-@media(max-width:750px){
-.layout{grid-template-columns:1fr}
-.panel{position:static}
-.products{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+/* Product quantity controls */
+.product-qty{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px}
+.product-qty button{width:34px;height:34px;padding:0;font-size:20px;border-radius:7px}
+.product-qty input{width:62px;height:34px;padding:4px;text-align:center}
+.add{margin-top:9px}
+
+/* Mobile cart bar */
+.mobile-cart-bar{display:none}
+
+/* Popup design */
+.custom-modal{
+ display:none;
+ position:fixed;
+ inset:0;
+ z-index:10000;
+ background:#0009;
+ align-items:center;
+ justify-content:center;
+ padding:18px;
 }
-@media(max-width:380px){.products{grid-template-columns:1fr}}
+.modal-card{
+ background:white;
+ width:100%;
+ max-width:390px;
+ border-radius:13px;
+ padding:23px 19px;
+ text-align:center;
+ box-shadow:0 8px 35px #0003;
+}
+.modal-card h2{color:#172554;margin:0 0 12px;font-size:22px}
+.modal-card p{line-height:1.55;color:#444;font-size:15px}
+.modal-card button{width:100%;padding:12px;margin-top:10px}
+.modal-order-number{
+ background:#eff6ff;
+ border:1px dashed #172554;
+ border-radius:8px;
+ padding:13px;
+ font-size:20px;
+ font-weight:bold;
+ color:#172554;
+ overflow-wrap:anywhere;
+ margin:14px 0;
+}
+.modal-secondary{background:#64748b}
+
+@media(max-width:750px){
+ body{padding-bottom:68px}
+ .layout{grid-template-columns:1fr}
+ .panel{position:static}
+ .products{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .mobile-cart-bar{
+  display:flex;
+  position:fixed;
+  bottom:0;
+  left:0;
+  right:0;
+  z-index:1000;
+  background:white;
+  padding:9px 12px;
+  box-shadow:0 -2px 12px #0002;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+ }
+ .mobile-cart-bar button{
+  padding:10px 17px;
+  font-size:14px;
+  border-radius:7px;
+  white-space:nowrap;
+ }
+ .mobile-cart-bar strong{font-size:16px}
+}
+@media(max-width:380px){
+ .products{grid-template-columns:1fr}
+}
 @media print{
-body{background:white}
-header,main,.no-print{display:none!important}
-#invoice{display:block!important;margin:0;padding:10px}
+ body{background:white;padding-bottom:0}
+ header,main,.no-print,.mobile-cart-bar,.custom-modal{display:none!important}
+ #invoice{display:block!important;margin:0;padding:10px}
 }
 </style>
 </head>
@@ -124,7 +194,7 @@ header,main,.no-print{display:none!important}
 <div id="cartItems">Your cart is empty.</div>
 <div class="total">Total: ₹<span id="cartTotal">0.00</span></div>
 
-<h2>Checkout</h2>
+<h2 id="checkoutHeading">Checkout</h2>
 
 <label>Full Name *</label>
 <input class="field" id="customerName" placeholder="Enter your name" required>
@@ -147,6 +217,15 @@ header,main,.no-print{display:none!important}
 
 </main>
 
+<!-- MOBILE CART BAR -->
+<div class="mobile-cart-bar">
+ <div>
+  <strong id="mobileCartTotal">₹0.00</strong>
+  <div id="mobileCartCount" style="font-size:12px;color:#666">0 Items</div>
+ </div>
+ <button onclick="goToCheckout()">Checkout →</button>
+</div>
+
 <!-- IMAGE FULL SCREEN -->
 <div id="imageModal" onclick="closeImage()">
 <div class="modal-controls" onclick="event.stopPropagation()">
@@ -155,6 +234,29 @@ header,main,.no-print{display:none!important}
 <button class="close" onclick="closeImage()">✕</button>
 </div>
 <img id="fullImage" src="" alt="Product Image" onclick="event.stopPropagation()">
+</div>
+
+<!-- WELCOME POPUP -->
+<div class="custom-modal" id="welcomeModal">
+ <div class="modal-card">
+  <h2>Welcome to KATYAL ENTERPRISES!</h2>
+  <p>Thank you for visiting our store.</p>
+  <p><strong>Important:</strong> After placing your order, please save your Order Number.</p>
+  <p>You will need your Order Number and Mobile Number to check your order status.</p>
+  <button onclick="closeWelcome()">Continue Shopping</button>
+ </div>
+</div>
+
+<!-- ORDER SUCCESS POPUP -->
+<div class="custom-modal" id="orderSuccessModal">
+ <div class="modal-card">
+  <h2>Order Placed Successfully!</h2>
+  <p>Your Order Number is:</p>
+  <div class="modal-order-number" id="successOrderNumber"></div>
+  <p><strong>Please save this Order Number.</strong></p>
+  <p>Use this Order Number and your Mobile Number to check your order status.</p>
+  <button onclick="viewMyInvoice()">View My Invoice</button>
+ </div>
 </div>
 
 <script>
@@ -166,6 +268,8 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 let allProducts = [];
 let cart = [];
 let imageZoom = 1;
+let productQuantities = {};
+let pendingInvoiceOrder = null;
 
 const productsBox = document.getElementById("products");
 const cartBox = document.getElementById("cartItems");
@@ -185,6 +289,25 @@ function safeImageUrl(value){
   }catch{
     return "";
   }
+}
+
+/* Welcome popup */
+function closeWelcome(){
+  document.getElementById("welcomeModal").style.display = "none";
+}
+
+/* Show welcome popup once per browser tab */
+if(!sessionStorage.getItem("katyalWelcomeShown")){
+  document.getElementById("welcomeModal").style.display = "flex";
+  sessionStorage.setItem("katyalWelcomeShown","yes");
+}
+
+/* Mobile checkout shortcut */
+function goToCheckout(){
+  document.getElementById("checkoutHeading").scrollIntoView({
+    behavior:"smooth",
+    block:"center"
+  });
 }
 
 async function loadProducts(){
@@ -236,6 +359,8 @@ function renderProducts(){
 
   productsBox.innerHTML = filtered.map(p => {
     const image = safeImageUrl(p.image_url || "");
+    const qty = productQuantities[p.id] || 1;
+
     return `
       <div class="card">
         ${image ? `
@@ -248,10 +373,56 @@ function renderProducts(){
           <span class="price">₹${Number(p.selling_price || 0).toFixed(2)}</span>
           ${p.mrp ? `<span class="mrp">₹${Number(p.mrp).toFixed(2)}</span>` : ""}
         </p>
-        <button class="add" onclick="addToCart(${Number(p.id)})">Add to Cart</button>
+
+        <div class="product-qty">
+          <button onclick="changeProductQty(${Number(p.id)},-1)">−</button>
+          <input type="number" min="1" max="9999" step="1"
+            inputmode="numeric"
+            value="${qty}"
+            onchange="setProductQty(${Number(p.id)},this.value)">
+          <button onclick="changeProductQty(${Number(p.id)},1)">+</button>
+        </div>
+
+        <button class="add" onclick="addSelectedToCart(${Number(p.id)})">
+          Add to Cart
+        </button>
       </div>
     `;
   }).join("");
+}
+
+/* Product quantity controls */
+function changeProductQty(id,amount){
+  let qty = Number(productQuantities[id] || 1);
+  qty = Math.max(1,Math.min(9999,qty + amount));
+  productQuantities[id] = qty;
+  renderProducts();
+}
+
+function setProductQty(id,value){
+  const text = String(value).trim();
+
+  if(!/^\d+$/.test(text)){
+    productQuantities[id] = 1;
+    renderProducts();
+    return;
+  }
+
+  const qty = Number(text);
+
+  if(!Number.isSafeInteger(qty) || qty < 1 || qty > 9999){
+    productQuantities[id] = 1;
+    renderProducts();
+    return;
+  }
+
+  productQuantities[id] = qty;
+  renderProducts();
+}
+
+function addSelectedToCart(id){
+  const qty = Number(productQuantities[id] || 1);
+  addToCart(id,qty);
 }
 
 function openImage(img){
@@ -273,32 +444,36 @@ function closeImage(){
   document.getElementById("fullImage").src = "";
 }
 
-function addToCart(id){
-  const product = allProducts.find(p => p.id === id);
+function addToCart(id,quantity=1){
+  const product = allProducts.find(p => Number(p.id) === Number(id));
   if(!product) return;
 
-  const existing = cart.find(x => x.id === id);
-  if(existing) existing.quantity += 1;
-  else cart.push({...product,quantity:1});
+  const existing = cart.find(x => Number(x.id) === Number(id));
+
+  if(existing){
+    existing.quantity = Math.min(9999,existing.quantity + quantity);
+  }else{
+    cart.push({...product,quantity:quantity});
+  }
 
   renderCart();
 }
 
 function changeQty(id,amount){
-  const item = cart.find(x => x.id === id);
+  const item = cart.find(x => Number(x.id) === Number(id));
   if(!item) return;
 
   item.quantity += amount;
 
   if(item.quantity <= 0){
-    cart = cart.filter(x => x.id !== id);
+    cart = cart.filter(x => Number(x.id) !== Number(id));
   }
 
   renderCart();
 }
 
 function setQty(id,value){
-  const item = cart.find(x => x.id === id);
+  const item = cart.find(x => Number(x.id) === Number(id));
   if(!item) return;
 
   const text = String(value).trim();
@@ -323,6 +498,9 @@ function renderCart(){
   if(!cart.length){
     cartBox.textContent = "Your cart is empty.";
     totalBox.textContent = "0.00";
+
+    document.getElementById("mobileCartTotal").textContent = "₹0.00";
+    document.getElementById("mobileCartCount").textContent = "0 Items";
     return;
   }
 
@@ -333,6 +511,7 @@ function renderCart(){
       <div class="qty">
         <button onclick="changeQty(${Number(item.id)},-1)">−</button>
         <input type="number" min="1" max="9999" step="1"
+          inputmode="numeric"
           value="${item.quantity}"
           onchange="setQty(${Number(item.id)},this.value)">
         <button onclick="changeQty(${Number(item.id)},1)">+</button>
@@ -343,7 +522,15 @@ function renderCart(){
   const total = cart.reduce((sum,item) =>
     sum + Number(item.selling_price) * item.quantity,0);
 
+  const count = cart.reduce((sum,item) => sum + item.quantity,0);
+
   totalBox.textContent = total.toFixed(2);
+
+  document.getElementById("mobileCartTotal").textContent =
+    "₹" + total.toFixed(2);
+
+  document.getElementById("mobileCartCount").textContent =
+    count + (count === 1 ? " Item" : " Items");
 }
 
 function showMessage(text,isError=true){
@@ -465,82 +652,100 @@ async function placeOrder(){
     total:Number(item.selling_price) * item.quantity
   }));
 
-  try{
-    const {data,error} = await db.rpc("place_customer_order",{
-      p_customer_name:name,
-      p_whatsapp_number:phone,
-      p_delivery_address:address,
-      p_items:items
-    });
+  try{ const {data, error} await db.rpc("place_customer_order", { p_customer_name: name, p_whatsapp_number: phone, p_delivery_address: address, p_items:items });
 
-    if(error) throw error;
-    if(!data || !data.success){
-      throw new Error("Order could not be completed.");
-    }
+if(error) throw error; if(!data || !data.success) {
 
-    showInvoice(data,name,phone,address,invoiceItems);
+throw new Error(data?.message || "Order could not be completed."); }
 
-    // Fill tracking fields automatically
-    document.getElementById("trackOrderNumber").value = data.order_number;
-    document.getElementById("trackPhone").value = phone;
+showInvoice(data, name, phone, address, invoiceItems );
 
-    cart = [];
-    renderCart();
+// Fill tracking fields automatically
 
-    document.getElementById("invoice").scrollIntoView({behavior:"smooth"});
-    showMessage("Your order has been placed successfully!",false);
+document.getElementById("trackOrderNumber").valu e data.order_number; document.getElementById("trackPhone").value phone;
 
-    loadProducts();
+cart = []; renderCart();
 
-  }catch(error){
-    console.error(error);
-    showMessage(error.message || "Order failed. Please try again.");
-  }finally{
-    button.disabled = false;
-    button.textContent = "Place Order";
-  }
-}
+// Show order success popup
 
-function showInvoice(order,name,phone,address,items){
-  const date = new Date().toLocaleString("en-IN");
+document.getElementById("successOrder Number").te xtContent = data.order_number;
 
-  const rows = items.map(item => `
-    <tr>
-      <td>${safe(item.name)}</td>
-      <td>${item.quantity}</td>
-      <td>₹${item.price.toFixed(2)}</td>
-      <td>₹${item.total.toFixed(2)}</td>
-    </tr>
-  `).join("");
+document.getElementById("order SuccessModal").sty le.display= "flex";
 
-  document.getElementById("invoiceContent").innerHTML = `
-    <h1>KATYAL ENTERPRISES</h1>
-    <h2>ORDER INVOICE</h2>
-    <p><strong>Order Number:</strong> ${safe(order.order_number)}</p>
-    <p><strong>Date:</strong> ${safe(date)}</p>
-    <hr>
-    <h3>Customer Details</h3>
-    <p><strong>Name:</strong> ${safe(name)}</p>
-    <p><strong>Mobile:</strong> ${safe(phone)}</p>
-    <p><strong>Address:</strong> ${safe(address)}</p>
-    <table class="invoice-table">
-      <thead>
-        <tr><th>Product</th><th>Qty</th><th>Price</th><th>Total</th></tr>
-      </thead>
-      <tbody>${rows}</tbody>
-    </table>
-    <h2>Grand Total: ₹${Number(order.total_amount).toFixed(2)}</h2>
-    <p><strong>Initial Status:</strong> Pending</p>
-    <p>Thank you for shopping with us!</p>
-  `;
-
-  document.getElementById("invoice").style.display = "block";
-}
-
-document.getElementById("search").addEventListener("input",renderProducts);
-document.getElementById("category").addEventListener("change",renderProducts);
+showMessage("Your order has been placed successfully!", false);
 
 loadProducts();
+
+}catch(error) { console.error(error); showMessage(error.message || "Order failed. Please try again."); }finally{ button.disabled false; button.textContent = "Place Order";
+
+}
+
+/* Continue from success popup to invoice */function viewMyInvoice(){
+
+document.getElementById("order SuccessModal").sty le.display "none";
+
+document.getElementById("invoice").scrollIntoVie w({
+
+behavior:"smooth", block: "start" });
+
+}
+
+function
+
+showInvoice(order, name, phone, address, items) { const date new Date().toLocaleString("en-IN");
+
+const rows items.map(item
+
+<tr> <td>${safe(item.name)}</td> <td>${item.quantity}</td> <td>${item.price.toFixed(2)}</td> <td>${item.total.toFixed(2)}</td>
+
+</tr>
+
+').join("");
+
+document.getElementById("invoiceContent").innerH
+
+TML =
+
+<h1>KATYAL ENTERPRISES</h1>
+
+<h2>ORDER INVOICE</h2>
+
+<p><strong>Order Number:</strong> $ {safe(order.order_number)}</p> <p><strong>Date:</strong> ${safe(date)}</p>
+
+p>
+
+<hr>
+
+<h3>Customer Details</h3> <p><strong>Name:</strong> ${safe(name)}</p> <p><strong>Mobile:</strong> ${safe(phone)}</
+
+<p><strong>Address:</strong> $
+
+<table class="invoice-table"> {safe(address)}</p>
+
+<thead> <tr><th>Product</th><th>Qty</th><th>Price</th><th>Total</th></tr>
+
+<tbody>${rows}</tbody>
+
+</thead>
+
+</table>
+
+<h2>Grand Total: $
+
+{Number(order.total_amount).toFixed(2)}</h2> <p><strong>Initial Status:</strong>
+
+Pending</p> <p>Thank you for shopping with us!</p>
+
+document.getElementById("invoice").style.display "block"; }
+
+document.getElementById("search").addEventListen er("input", render Products); document.getElementById("category").addEventList ener("change", render Products);
+
+loadProducts();
+
+renderCart();
+
 </script>
+
 </body>
+
 </html>
