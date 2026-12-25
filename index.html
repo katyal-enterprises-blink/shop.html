@@ -95,15 +95,23 @@ left:0;
 right:0;
 z-index:8000;
 background:white;
-padding:9px 13px calc(9px + env(safe-area-inset-bottom));
+padding:12px 14px calc(12px + env(safe-area-inset-bottom));
 box-shadow:0 -3px 14px #0002;
 align-items:center;
 justify-content:space-between;
-gap:10px
+gap:12px;
+min-height:76px
 }
-#mobileCartInfo{font-size:13px;font-weight:bold;color:#222}
-#mobileCartInfo span{display:block;color:#166534;font-size:14px;margin-top:3px}
-#mobileCartBar button{padding:10px 17px;font-size:14px;white-space:nowrap}
+#mobileCartInfo{font-size:15px;font-weight:bold;color:#222}
+#mobileCartInfo span{display:block;color:#166534;font-size:16px;margin-top:4px}
+#mobileCartBar button{padding:13px 18px;font-size:15px;font-weight:bold;white-space:nowrap;min-height:48px}
+body.checkout-window{padding-bottom:0!important}
+body.checkout-window main{max-width:760px}
+body.checkout-window #checkoutPanel{position:static;width:100%;box-shadow:0 2px 9px #0000000c}
+body.checkout-window .layout{display:block}
+body.checkout-window .layout>section,body.checkout-window .controls,body.checkout-window #trackingSection,body.checkout-window main>.section,body.checkout-window #mobileCartBar{display:none!important}
+body.checkout-window #checkoutPanel{display:block!important}
+body.checkout-window #invoice{margin-top:18px}
 
 @media(max-width:750px){
 .layout{grid-template-columns:1fr}
@@ -136,7 +144,8 @@ padding:10px;
 #invoice.invoice-print{padding:14px;font-family:Arial,sans-serif;color:#111;border:0}
 #invoice.invoice-print .inv-head{background:#073b78;color:#fff;text-align:center;padding:13px 10px;border-radius:12px}
 #invoice.invoice-print .inv-head h1{color:#fff;text-align:center;font-size:25px;margin:0 0 4px}
-#invoice.invoice-print .tagline{color:#fff;font-style:italic;margin:0;font-size:13px}
+#invoice.invoice-print .tagline{color:#fff;font-style:italic;margin:0 0 6px;font-size:13px}
+#invoice.invoice-print .inv-head .business-line{color:#fff;font-size:11px;line-height:1.45;margin:2px 0}
 #invoice.invoice-print .inv-title{text-align:center;background:#073b78;color:#fff;border-radius:10px;padding:7px;margin:10px auto;font-size:21px;font-weight:bold}
 #invoice.invoice-print .inv-meta{line-height:1.55;margin:8px 4px;font-size:13px}
 #invoice.invoice-print .inv-business{line-height:1.5;margin:7px 4px 9px;padding:8px 10px;border:1px solid #073b78;border-radius:8px;font-size:12px;background:#f4f8ff;color:#111}
@@ -306,6 +315,22 @@ let selectedProductImages = {};
 let latestOrderNumber = "";
 let lastTrackedOrder = null;
 let popupType = "";
+const CART_STORAGE_KEY = "katyal_customer_cart_v1";
+const isCheckoutWindow = new URLSearchParams(window.location.search).get("checkout") === "1";
+
+function saveCart(){
+  try{
+    if(cart.length) localStorage.setItem(CART_STORAGE_KEY,JSON.stringify(cart));
+    else localStorage.removeItem(CART_STORAGE_KEY);
+  }catch(error){console.warn("Cart could not be saved locally",error);}
+}
+
+function restoreCart(){
+  try{
+    const saved = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || "[]");
+    if(Array.isArray(saved)) cart = saved.filter(item => item && item.id && Number(item.quantity) > 0);
+  }catch(error){cart=[];}
+}
 
 const productsBox = document.getElementById("products");
 const cartBox = document.getElementById("cartItems");
@@ -568,6 +593,7 @@ function addToCart(id){
     cart.push({...product,quantity:qty,selected_image_urls:selected});
   }
   productQty[id] = 1;
+  saveCart();
   renderCart();
   renderProducts();
 }
@@ -583,6 +609,7 @@ function changeQty(id,amount){
     cart = cart.filter(x => x.id !== id);
   }
 
+  saveCart();
   renderCart();
   renderProducts();
 }
@@ -606,6 +633,7 @@ function setQty(id,value){
   }
 
   item.quantity = qty;
+  saveCart();
   renderCart();
   renderProducts();
 }
@@ -667,10 +695,17 @@ function updateMobileCart(){
 }
 
 function goToCheckout(){
-  document.getElementById("checkoutPanel").scrollIntoView({
-    behavior:"smooth",
-    block:"start"
-  });
+  if(!cart.length){
+    alert("Please add products to your cart first.");
+    return;
+  }
+  saveCart();
+  const checkoutUrl = new URL(window.location.href);
+  checkoutUrl.searchParams.set("checkout","1");
+  const checkoutTab = window.open(checkoutUrl.toString(),"_blank");
+  if(!checkoutTab){
+    alert("Please allow pop-ups for this website to open Checkout in a new tab.");
+  }
 }
 
 /* MESSAGES */
@@ -865,6 +900,7 @@ async function placeOrder(){
     latestOrderNumber = String(data.order_number);
 
     cart = [];
+    saveCart();
     productQty = {};
     selectedProductImages = {};
 
@@ -917,9 +953,10 @@ function showInvoice(order,name,phone,address,items){
     <div class="inv-head">
       <h1>KATYAL ENTERPRISES</h1>
       <p class="tagline">Quality Products • Better Service • Always With You</p>
+      <p class="business-line"><b>Contact:</b> +91 9653308181</p>
+      <p class="business-line"><b>Address:</b> #1547, B-II, Sant Dass Street, Clock Tower, Ludhiana-141002</p>
     </div>
     <div class="inv-title">ORDER INVOICE</div>
-    <div class="inv-business"><b>Business Contact:</b> +91 9653308181<br><b>Business Address:</b> #1547, B-II, Sant Dass Street, Clock Tower, Ludhiana-141002</div>
     <div class="inv-meta"><b>Order Number:</b> ${safe(order.order_number)}<br><b>Date:</b> ${safe(invoiceDate(order.created_at))}</div>
     <hr class="inv-rule">
     <h3 class="inv-section">Customer Details</h3>
@@ -1070,8 +1107,25 @@ window.addEventListener("scroll",() => {
 },{passive:true});
 
 /* INITIALIZE */
+if(isCheckoutWindow){
+  document.body.classList.add("checkout-window");
+  document.querySelector("header p").textContent = "Review Your Cart • Complete Your Order";
+  document.querySelector("#checkoutPanel h2").textContent = "Your Cart & Checkout";
+  document.getElementById("mobileCartBar").style.display = "none";
+}
+restoreCart();
 renderCart();
 loadProducts();
+
+/* Keep cart count and quantities synchronized with the shopping tab. */
+window.addEventListener("storage",event=>{
+  if(event.key !== CART_STORAGE_KEY) return;
+  try{
+    const saved = JSON.parse(event.newValue || "[]");
+    cart = Array.isArray(saved) ? saved.filter(item=>item && item.id && Number(item.quantity)>0) : [];
+  }catch(error){cart=[];}
+  renderCart();
+});
 
 /* WELCOME POPUP - ONCE PER SESSION */
 let showWelcome = true;
@@ -1086,7 +1140,7 @@ try{
   showWelcome = true;
 }
 
-if(showWelcome){
+if(showWelcome && !isCheckoutWindow){
   showWelcomePopup();
 }
 </script>
