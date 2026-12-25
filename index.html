@@ -139,6 +139,8 @@ padding:10px;
 #invoice.invoice-print .tagline{color:#fff;font-style:italic;margin:0;font-size:13px}
 #invoice.invoice-print .inv-title{text-align:center;background:#073b78;color:#fff;border-radius:10px;padding:7px;margin:10px auto;font-size:21px;font-weight:bold}
 #invoice.invoice-print .inv-meta{line-height:1.55;margin:8px 4px;font-size:13px}
+#invoice.invoice-print .inv-business{line-height:1.5;margin:7px 4px 9px;padding:8px 10px;border:1px solid #073b78;border-radius:8px;font-size:12px;background:#f4f8ff;color:#111}
+#invoice.invoice-print .inv-business b{color:#073b78}
 #invoice.invoice-print .inv-rule{border:0;border-top:2px solid #073b78;margin:10px 0}
 #invoice.invoice-print .inv-section{display:inline-block;background:#073b78;color:#fff;border-radius:9px;padding:7px 12px;margin:2px 0;font-size:16px}
 #invoice.invoice-print .inv-customer{line-height:1.5;margin:7px 5px 10px;font-size:13px}
@@ -917,6 +919,7 @@ function showInvoice(order,name,phone,address,items){
       <p class="tagline">Quality Products • Better Service • Always With You</p>
     </div>
     <div class="inv-title">ORDER INVOICE</div>
+    <div class="inv-business"><b>Business Contact:</b> +91 9653308181<br><b>Business Address:</b> #1547, B-II, Sant Dass Street, Clock Tower, Ludhiana-141002</div>
     <div class="inv-meta"><b>Order Number:</b> ${safe(order.order_number)}<br><b>Date:</b> ${safe(invoiceDate(order.created_at))}</div>
     <hr class="inv-rule">
     <h3 class="inv-section">Customer Details</h3>
